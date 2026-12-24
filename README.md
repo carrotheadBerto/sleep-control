@@ -1,13 +1,50 @@
 # Sleep Control
 
-버전별 변경 사항은 [업데이트 일지](CHANGELOG.md)에 기록합니다.
+Mac의 잠자기를 메뉴바에서 켜고 끄는 앱입니다.
 
-`outputs/Sleep Control.app`을 열면 메뉴바 아이콘으로 현재 잠자기 설정을 확인할 수 있습니다. 달은 잠자기 허용, 빗금 친 달은 잠자기 금지를 뜻합니다. 메뉴에서 켜기/끄기, 설정, 종료를 선택할 수 있습니다. 켜기는 배터리와 전원 어댑터의 기존 화면 꺼짐 시간을 각각 보관하고 둘 다 0으로 설정하며 자동 잠자기도 끕니다. 끄기는 두 시간을 각자의 원래 값으로 복원하고 자동 잠자기를 허용합니다. 앱을 종료해도 이 설정은 유지됩니다. 첫 변경 또는 도우미 업데이트 때 macOS의 관리자 권한 확인 창이 한 번 나타날 수 있습니다. 이후에는 같은 Mac 사용자 계정에서 관리자 인증 없이 켜고 끌 수 있습니다. 앱은 암호를 저장하지 않습니다.
+## 요구 사항
 
-메뉴와 설정 창은 macOS에서 선택한 앱 언어에 따라 한국어 또는 영어로 표시됩니다. 메뉴바의 설정(⌘,)에서 시스템 기본값·한국어·English 중 하나를 선택할 수 있으며 즉시 적용됩니다. ⌘W는 설정 창만 닫고 메뉴바에서 다시 열 수 있습니다. ⌘Q는 앱을 종료합니다.
+- Apple Silicon Mac (M1 이후)
+- macOS 15 이상
+- 관리자 계정 (처음 한 번 도우미 설치에 필요)
 
-다시 빌드하려면 터미널에서 `./work/build.sh`를 실행하세요. 상태 판독 검사: `./outputs/Sleep\ Control.app/Contents/MacOS/SleepControl --self-test`. 도우미 명령 검사: `./outputs/Sleep\ Control.app/Contents/Resources/SleepControlHelper --self-test`.
+## 설치
 
-상태는 `/usr/bin/pmset -g`에서 읽고, 도우미는 정해진 ON/OFF 명령에서만 `/usr/bin/pmset`으로 전원 설정을 변경합니다. 기존 화면 시간은 root 소유의 `/var/db/local.sleepcontrol/display-sleep.json`에 저장합니다. ON을 반복해도 원래 시간은 덮어쓰지 않습니다. 중간에 중단되어 백업은 있으나 자동 잠자기 금지가 꺼져 있으면 메뉴에 ‘복원 필요’와 ‘복원’을 표시합니다. 도우미는 설치한 계정의 연결만 받고 `HELLO2`, `STATUS2`, `ON`, `OFF` 요청만 허용합니다. 앱이 활성화되거나 5초가 지나면 표시를 갱신합니다.
+1. [Releases](https://github.com/carrotheadBerto/sleep-control/releases/latest)에서 zip 파일을 받아 압축을 풉니다.
+2. `Sleep Control.app`을 **응용 프로그램** 폴더로 옮기고 실행합니다.
+3. Apple 공증을 받지 않은 앱이라 처음에는 차단됩니다. **시스템 설정 → 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요.
+4. 처음 켤 때 관리자 암호를 입력합니다. 앱은 암호를 저장하지 않습니다.
 
-도우미를 제거하기 전에 반드시 앱에서 **끄기** 또는 **복원**을 눌러 화면 시간을 복원하세요. 도우미를 먼저 제거하면 저장된 화면 시간을 앱에서 복원할 수 없습니다. 도우미 제거(관리자 인증 필요): `sudo launchctl bootout system/local.sleepcontrol.helper; sudo rm -f /Library/LaunchDaemons/local.sleepcontrol.helper.plist /Library/PrivilegedHelperTools/local.sleepcontrol.helper /var/run/local.sleepcontrol.sock`. 이 명령은 화면 시간 백업을 삭제하지 않으며 현재 전원 설정도 바꾸지 않습니다.
+## 사용
+
+메뉴바 아이콘을 눌러 켜거나 끕니다.
+
+| 아이콘 | 상태 |
+|---|---|
+| 달 | 잠자기 허용 |
+| 빗금 친 달 | 잠자기 금지 |
+
+- **켜기**: 자동 잠자기를 금지하고 화면도 꺼지지 않게 합니다.
+- **끄기**: 화면 꺼짐 시간을 원래 값으로 되돌리고 잠자기를 허용합니다.
+- **앱을 종료해도 설정은 유지됩니다.** 노트북을 가방에 넣기 전에는 반드시 끄세요.
+
+## 삭제
+
+1. 앱에서 **끄기**(또는 **복원**)를 누릅니다. 먼저 하지 않으면 원래 화면 꺼짐 시간을 앱에서 되돌릴 수 없습니다.
+2. 앱을 종료하고 응용 프로그램 폴더에서 삭제합니다.
+3. 도우미를 제거합니다.
+
+```sh
+sudo launchctl bootout system/local.sleepcontrol.helper
+sudo rm -f /Library/LaunchDaemons/local.sleepcontrol.helper.plist /Library/PrivilegedHelperTools/local.sleepcontrol.helper /var/run/local.sleepcontrol.sock
+```
+
+## 직접 빌드
+
+Xcode 명령줄 도구(`xcode-select --install`)가 필요합니다.
+
+```sh
+./work/build.sh
+```
+
+결과물은 `outputs/Sleep Control.app`입니다. 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
